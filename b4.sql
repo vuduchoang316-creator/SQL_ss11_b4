@@ -201,22 +201,36 @@ DELIMITER //
  
  BEGIN 
  -- Khai báo biến 
-	declare  keyword_search varchar(100);
-    declare  message_error varchar(100);
+	declare v_count int ;
+ -- Ktra trống 
+	IF keyword is null or keyword = '' then 
+    set message = 'Không được để trống';
+ -- Ktra xem có nhâp đúng giá trị hay không    
+    else
+		select count(*) into v_count 
+		from Patients
+		where patient_id like concat(keyword ,'%') or phone like concat(keyword, '%');
+		if v_count = 0 then 
+		set total_due = 0;
+		set message = 'Thông tin không tồn tại';
+ -- Ktra đúng và in tiền 
+	else 
+		select 
+        pi.total_due INTO total_due 
+		from Patient_Invoices pi
+		join Patients p
+		on pi.patient_id = p.patient_id 
+		where p.patient_id like concat(keyword ,'%') or p.phone like concat(keyword, '%');
     
-    -- Liểm tra dữ liệu người dùng nhập vào 
-    if keyword is null  then  set message = 'Không được phép truy xuất';
-
     end if ;
     
-	select *
-    from Patient_Invoices pi
-    join Patients p
-    on pi.patient_id = p.patient_id 
-    where pi.patient_id = 1;
+    end if ;
  END // 
  
  DELIMITER ;
+ drop procedure GetPatientDebt;
  set @total_due_value = 0;
  set @message_value = '';
- CALL GetPatientDebt(NULL, @total_due_value,@message_value);
+ CALL GetPatientDebt('0901111222', @total_due_value,@message_value);
+ 
+ select @total_due_value as total_due ,@message_value as message;
